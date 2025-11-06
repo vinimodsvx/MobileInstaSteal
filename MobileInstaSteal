@@ -1,0 +1,309 @@
+--// Services
+local Players = game:GetService("Players")
+local player = Players.LocalPlayer
+local backpack = player:WaitForChild("Backpack")
+local VIM = game:GetService("VirtualInputManager")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+--// TEST TIMINGS LIST
+local TEST_TIMINGS = {
+    0.900, 0.901, 0.902, 0.903, 0.904, 0.905, 0.906, 0.907, 0.908, 0.909,
+    0.910, 0.911, 0.912, 0.913, 0.914, 0.915, 0.916, 0.917, 0.918, 0.919,
+    0.920, 0.921, 0.922, 0.923, 0.924, 0.925, 0.926, 0.927, 0.928, 0.929,
+    0.930, 0.931, 0.932, 0.933, 0.934, 0.935, 0.936, 0.937, 0.938, 0.939,
+    0.940, 0.941, 0.942, 0.943, 0.944, 0.945, 0.946, 0.947, 0.948, 0.949,
+    0.950, 0.951, 0.952, 0.953, 0.954, 0.955, 0.956, 0.957, 0.958, 0.959,
+    0.960, 0.961, 0.962, 0.963, 0.964, 0.965, 0.966, 0.967, 0.968, 0.969,
+    0.970, 0.971, 0.972, 0.973, 0.974, 0.975, 0.976, 0.977, 0.978, 0.979,
+    0.980, 0.981, 0.982, 0.983, 0.984, 0.985, 0.986, 0.987, 0.988, 0.989,
+    0.990, 0.991, 0.992, 0.993, 0.994, 0.995, 0.996, 0.997, 0.998, 0.999
+}
+
+local BRAINROT_HOLD_TIME = 1.50
+local currentTestIndex = 1
+local testResults = {}
+local isTesting = false
+
+--// MOBILE-ONLY UI - REDUZIDA
+local screenGui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+
+-- Main Frame - REDUZIDA
+local mainFrame = Instance.new("Frame", screenGui)
+mainFrame.Size = UDim2.new(0, 300, 0, 160) -- Reduzido de 350x220 para 300x160
+mainFrame.Position = UDim2.new(0.5, -150, 0.1, 0) -- Ajustado para centralizar
+mainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 30)
+mainFrame.BackgroundTransparency = 0.1
+mainFrame.BorderSizePixel = 0
+
+local corner = Instance.new("UICorner", mainFrame)
+corner.CornerRadius = UDim.new(0, 8) -- Cantos ligeiramente menores
+
+-- Title - REDUZIDO
+local titleLabel = Instance.new("TextLabel", mainFrame)
+titleLabel.Size = UDim2.new(1, -10, 0, 20) -- Altura reduzida
+titleLabel.Position = UDim2.new(0, 5, 0, 5) -- Margens menores
+titleLabel.Text = "📱 AUTO MOBILE TESTER"
+titleLabel.TextColor3 = Color3.new(1, 1, 1)
+titleLabel.BackgroundTransparency = 1
+titleLabel.Font = Enum.Font.GothamBold
+titleLabel.TextSize = 14 -- Texto menor
+titleLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Current Test Info - REDUZIDO
+local currentTestLabel = Instance.new("TextLabel", mainFrame)
+currentTestLabel.Size = UDim2.new(1, -10, 0, 18)
+currentTestLabel.Position = UDim2.new(0, 5, 0, 25)
+currentTestLabel.Text = "Test: 1/100 | Timing: 0.900s"
+currentTestLabel.TextColor3 = Color3.fromRGB(200, 200, 255)
+currentTestLabel.BackgroundTransparency = 1
+currentTestLabel.Font = Enum.Font.Gotham
+currentTestLabel.TextSize = 12 -- Texto menor
+currentTestLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Timer - REDUZIDO
+local timerLabel = Instance.new("TextLabel", mainFrame)
+timerLabel.Size = UDim2.new(1, -10, 0, 22)
+timerLabel.Position = UDim2.new(0, 5, 0, 43)
+timerLabel.Text = "⏰ 0.000s"
+timerLabel.TextColor3 = Color3.new(1, 1, 1)
+timerLabel.BackgroundTransparency = 1
+timerLabel.Font = Enum.Font.GothamBold
+timerLabel.TextSize = 16 -- Texto menor
+timerLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Status - REDUZIDO
+local statusLabel = Instance.new("TextLabel", mainFrame)
+statusLabel.Size = UDim2.new(1, -10, 0, 35) -- Altura reduzida
+statusLabel.Position = UDim2.new(0, 5, 0, 65)
+statusLabel.Text = "Ready - Auto press enabled"
+statusLabel.TextColor3 = Color3.new(1, 1, 1)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 11 -- Texto menor
+statusLabel.TextXAlignment = Enum.TextXAlignment.Center
+statusLabel.TextWrapped = true
+
+-- Results - REDUZIDO
+local resultsLabel = Instance.new("TextLabel", mainFrame)
+resultsLabel.Size = UDim2.new(1, -10, 0, 18)
+resultsLabel.Position = UDim2.new(0, 5, 0, 100)
+resultsLabel.Text = "Success: 0/0 | Best: N/A"
+resultsLabel.TextColor3 = Color3.fromRGB(150, 255, 150)
+resultsLabel.BackgroundTransparency = 1
+resultsLabel.Font = Enum.Font.Gotham
+resultsLabel.TextSize = 10 -- Texto menor
+resultsLabel.TextXAlignment = Enum.TextXAlignment.Center
+
+-- Buttons - REDUZIDOS
+local buttonFrame = Instance.new("Frame", mainFrame)
+buttonFrame.Size = UDim2.new(1, -10, 0, 25) -- Altura reduzida
+buttonFrame.Position = UDim2.new(0, 5, 0, 120)
+buttonFrame.BackgroundTransparency = 1
+
+local testButton = Instance.new("TextButton", buttonFrame)
+testButton.Size = UDim2.new(0.48, 0, 1, 0)
+testButton.Position = UDim2.new(0, 0, 0, 0)
+testButton.Text = "🧪 TEST"
+testButton.BackgroundColor3 = Color3.fromRGB(30, 100, 200)
+testButton.TextColor3 = Color3.new(1, 1, 1)
+testButton.Font = Enum.Font.GothamBold
+testButton.TextSize = 11 -- Texto menor
+
+local nextButton = Instance.new("TextButton", buttonFrame)
+nextButton.Size = UDim2.new(0.48, 0, 1, 0)
+nextButton.Position = UDim2.new(0.52, 0, 0, 0)
+nextButton.Text = "➡️ NEXT"
+nextButton.BackgroundColor3 = Color3.fromRGB(80, 160, 80)
+nextButton.TextColor3 = Color3.new(1, 1, 1)
+nextButton.Font = Enum.Font.GothamBold
+nextButton.TextSize = 11 -- Texto menor
+
+local testCorner = Instance.new("UICorner", testButton)
+testCorner.CornerRadius = UDim.new(0, 4) -- Cantos menores
+
+local nextCorner = Instance.new("UICorner", nextButton)
+nextCorner.CornerRadius = UDim.new(0, 4) -- Cantos menores
+
+-- Function to update interface
+local function updateUI()
+    currentTestLabel.Text = string.format("Test: %d/%d | Timing: %.3fs", 
+        currentTestIndex, #TEST_TIMINGS, TEST_TIMINGS[currentTestIndex])
+    
+    local successes = 0
+    local bestTiming = nil
+    for _, result in pairs(testResults) do
+        if result.success then
+            successes = successes + 1
+            if not bestTiming or result.timing < bestTiming then
+                bestTiming = result.timing
+            end
+        end
+    end
+    
+    if bestTiming then
+        resultsLabel.Text = string.format("Success: %d/%d | Best: %.3fs", 
+            successes, #testResults, bestTiming)
+    else
+        resultsLabel.Text = string.format("Success: %d/%d | Best: N/A", 
+            successes, #testResults)
+    end
+end
+
+-- Function to simulate Brainrot for Mobile - CORRIGIDA
+local function activateBrainrotMobile()
+    statusLabel.Text = "🧠 Brainrot... AUTO TOUCH"
+    statusLabel.TextColor3 = Color3.fromRGB(0, 255, 255)
+    
+    -- METHOD 1: Try screen tap at different positions
+    local screenSize = workspace.CurrentCamera.ViewportSize
+    
+    -- Try multiple positions to find what works
+    local tapPositions = {
+        Vector2.new(screenSize.X / 2, screenSize.Y / 2), -- Center
+        Vector2.new(screenSize.X * 0.7, screenSize.Y * 0.7), -- Bottom right
+        Vector2.new(screenSize.X * 0.3, screenSize.Y * 0.7), -- Bottom left
+    }
+    
+    for _, tapPosition in ipairs(tapPositions) do
+        -- Send touch begin
+        VIM:SendMouseButtonEvent(tapPosition.X, tapPosition.Y, 0, true, game, 0)
+        print(string.format("📱 Screen tap at: %.0f, %.0f", tapPosition.X, tapPosition.Y))
+    end
+    
+    return os.clock()
+end
+
+local function deactivateBrainrotMobile(startTime)
+    -- Calculate remaining hold time
+    local elapsed = os.clock() - startTime
+    local remaining = math.max(0, BRAINROT_HOLD_TIME - elapsed)
+    
+    if remaining > 0 then
+        task.wait(remaining)
+    end
+    
+    -- Release all touch points
+    local screenSize = workspace.CurrentCamera.ViewportSize
+    local tapPositions = {
+        Vector2.new(screenSize.X / 2, screenSize.Y / 2),
+        Vector2.new(screenSize.X * 0.7, screenSize.Y * 0.7),
+        Vector2.new(screenSize.X * 0.3, screenSize.Y * 0.7),
+    }
+    
+    for _, tapPosition in ipairs(tapPositions) do
+        VIM:SendMouseButtonEvent(tapPosition.X, tapPosition.Y, 0, false, game, 0)
+    end
+    
+    print("📱 Screen tap released")
+end
+
+-- Main test function
+local function runCurrentTest()
+    if isTesting then return end
+    isTesting = true
+    
+    local currentTiming = TEST_TIMINGS[currentTestIndex]
+    
+    local lamp = backpack:FindFirstChild("Yin Yang Lamp")
+    if not lamp then
+        statusLabel.Text = "❌ Yin Yang Lamp not found!"
+        statusLabel.TextColor3 = Color3.fromRGB(255, 50, 50)
+        isTesting = false
+        return
+    end
+    
+    print(string.format("🔄 TEST %d STARTED - Brainrot in %.3fs", currentTestIndex, currentTiming))
+    statusLabel.Text = string.format("🔄 Test %d...\nTiming: %.3fs", currentTestIndex, currentTiming)
+    statusLabel.TextColor3 = Color3.fromRGB(255, 255, 0)
+    
+    local startTime = os.clock()
+    
+    -- Update timer
+    local timerConnection
+    timerConnection = game:GetService("RunService").Heartbeat:Connect(function()
+        local currentTime = os.clock() - startTime
+        timerLabel.Text = string.format("⏰ %.3fs", currentTime)
+    end)
+    
+    -- PHASE 1: Yin Yang Lamp
+    statusLabel.Text = string.format("1️⃣ Using Lamp...\nTest %d/100", currentTestIndex)
+    
+    player.Character.Humanoid:EquipTool(lamp)
+    task.wait(0.2)
+    lamp:Activate()
+    
+    statusLabel.Text = string.format("✅ Lamp used\n⏳ Wait %.3fs...", currentTiming)
+    
+    -- PHASE 2: Wait for specific timing
+    task.wait(currentTiming)
+    
+    -- PHASE 3: Brainrot (AUTO TOUCH)
+    local brainrotStart = activateBrainrotMobile()
+    
+    -- Countdown
+    for i = 1, 15 do
+        local timeLeft = (15 - i) * 0.1
+        statusLabel.Text = string.format("🧠 Brainrot %.1fs\nAuto touching...", timeLeft)
+        task.wait(0.1)
+    end
+    
+    deactivateBrainrotMobile(brainrotStart)
+    
+    -- Check result
+    task.wait(0.5)
+    
+    timerConnection:Disconnect()
+    
+    local brainrotInBackpack = backpack:FindFirstChild("Brainrot")
+    local brainrotInCharacter = player.Character:FindFirstChild("Brainrot")
+    local brainrotCollected = brainrotInBackpack or brainrotInCharacter
+    
+    -- Register result
+    testResults[currentTestIndex] = {
+        timing = currentTiming,
+        success = brainrotCollected ~= nil
+    }
+    
+    if brainrotCollected then
+        statusLabel.Text = string.format("✅ TEST %d SUCCESS!\nBrainrot with %.3fs", currentTestIndex, currentTiming)
+        statusLabel.TextColor3 = Color3.fromRGB(0, 255, 0)
+        print(string.format("🎉 TEST %d SUCCESS! Brainrot collected with %.3fs", currentTestIndex, currentTiming))
+    else
+        statusLabel.Text = string.format("❌ TEST %d FAILED\nTiming: %.3fs", currentTestIndex, currentTiming)
+        statusLabel.TextColor3 = Color3.fromRGB(255, 100, 100)
+        print(string.format("💥 TEST %d FAILED with timing %.3fs", currentTestIndex, currentTiming))
+    end
+    
+    print(string.format("📊 Total time: %.2fs", os.clock() - startTime))
+    
+    -- Update UI
+    updateUI()
+    isTesting = false
+end
+
+-- Function for next test
+local function nextTest()
+    if currentTestIndex < #TEST_TIMINGS then
+        currentTestIndex = currentTestIndex + 1
+        statusLabel.Text = string.format("📝 Test %d Ready\nTiming: %.3fs", currentTestIndex, TEST_TIMINGS[currentTestIndex])
+        statusLabel.TextColor3 = Color3.fromRGB(200, 200, 255)
+        updateUI()
+    else
+        statusLabel.Text = "🎯 ALL TESTS DONE!\nCheck best timing"
+        statusLabel.TextColor3 = Color3.fromRGB(0, 255, 255)
+    end
+end
+
+-- Connect buttons
+testButton.MouseButton1Click:Connect(runCurrentTest)
+nextButton.MouseButton1Click:Connect(nextTest)
+
+-- Initialize UI
+updateUI()
+
+print("🎯 AUTO MOBILE TESTER LOADED!")
+print("📱 Platform: MOBILE - AUTO TOUCH")
+print("📝 " .. #TEST_TIMINGS .. " tests available")
+print("⏰ Range: 0.900s - 0.999s")
+print("👆 Auto-touch enabled - testing multiple screen positions")
